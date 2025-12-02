@@ -1,0 +1,541 @@
+<div class="transactions-container">
+  <div class="header">
+    <h2>Transactions Management</h2>
+    <div class="header-actions">
+      <div class="search-box">
+        <input 
+          type="text" 
+          placeholder="Search transactions..." 
+          [(ngModel)]="searchTerm"
+          (input)="searchTransactions()"
+          class="form-control">
+      </div>
+      <div class="action-buttons">
+        <button class="btn btn-success" (click)="openDepositForm()">
+          <i class="fas fa-plus-circle"></i> Deposit
+        </button>
+        <button class="btn btn-warning" (click)="openWithdrawalForm()">
+          <i class="fas fa-minus-circle"></i> Withdrawal
+        </button>
+        <button class="btn btn-info" (click)="openTransferForm()">
+          <i class="fas fa-exchange-alt"></i> Transfer
+        </button>
+        <button class="btn btn-primary" (click)="openLoanRequestForm()">
+          <i class="fas fa-hand-holding-usd"></i> Loan Request
+        </button>
+        <button class="btn btn-secondary" (click)="openPaymentForm()">
+          <i class="fas fa-money-bill-wave"></i> Loan Payment
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transactions Table -->
+  <div class="table-container" *ngIf="!loading()">
+    <table class="table table-striped">
+      <thead>
+        <tr>
+          <th>Transaction #</th>
+          <th>Account</th>
+          <th>Type</th>
+          <th>Amount</th>
+          <th>Description</th>
+          <th>Balance After</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let transaction of transactions()">
+          <td>{{ transaction.transactionNumber }}</td>
+          <td>
+            {{ getAccountInfo(transaction.accountId) }}
+            <!-- Debug: ID={{ transaction.accountId }} -->
+          </td>
+          <td>
+            <span class="badge" [ngClass]="getTransactionTypeClass(transaction.transactionType)">
+              {{ transaction.transactionType.replace('_', ' ') }}
+            </span>
+          </td>
+          <td [ngClass]="getTransactionTypeClass(transaction.transactionType)">
+            <span *ngIf="getTransactionTypeClass(transaction.transactionType) === 'transaction-credit'">+</span>
+            <span *ngIf="getTransactionTypeClass(transaction.transactionType) === 'transaction-debit'">-</span>
+            NLE {{ transaction.amount | number:'1.2-2' }}
+          </td>
+          <td>{{ transaction.description || '-' }}</td>
+          <td class="currency">NLE {{ transaction.balanceAfter | number:'1.2-2' }}</td>
+          <td>
+            <span class="badge" [ngClass]="{
+              'badge-warning': transaction.transactionStatus === 'PENDING',
+              'badge-success': transaction.transactionStatus === 'COMPLETED',
+              'badge-danger': transaction.transactionStatus === 'FAILED',
+              'badge-secondary': transaction.transactionStatus === 'CANCELLED'
+            }">
+              {{ transaction.transactionStatus }}
+            </span>
+          </td>
+          <td>{{ transaction.transactionDate | date:'short' }}</td>
+          <td>
+            <div class="action-buttons">
+              <button class="btn btn-sm btn-danger" (click)="deleteTransaction(transaction)" title="Delete">
+                <i class="fas fa-trash"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <div *ngIf="transactions().length === 0" class="no-data">
+      <p>No transactions found.</p>
+    </div>
+  </div>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="loading()" class="loading">
+    <div class="spinner"></div>
+    <p>Loading transactions...</p>
+  </div>
+
+  <!-- Deposit Form Modal -->
+  <div class="modal" [class.show]="showDepositForm()" *ngIf="showDepositForm()">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Process Deposit</h5>
+          <button type="button" class="close" (click)="closeForm()">
+            <span>&times;</span>
+          </button>
+        </div>
+        
+        <form [formGroup]="depositForm" (ngSubmit)="onDeposit()">
+          <div class="modal-body">
+            <div class="form-group">
+              <label for="depositAccountId">Account *</label>
+              <select 
+                id="depositAccountId"
+                formControlName="accountId"
+                class="form-control"
+                [class.is-invalid]="depositForm.get('accountId')?.invalid && depositForm.get('accountId')?.touched">
+                <option value="">Select an account</option>
+                <option *ngFor="let account of accounts()" [value]="account.id">
+                  {{ account.accountNumber }} ({{ account.accountType }}) - NLE {{ account.balance | number:'1.2-2' }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="depositForm.get('accountId')?.invalid && depositForm.get('accountId')?.touched">
+                Please select an account
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="depositAmount">Amount (NLE) *</label>
+              <input 
+                type="number" 
+                id="depositAmount"
+                formControlName="amount"
+                class="form-control"
+                min="0.01"
+                step="0.01"
+                [class.is-invalid]="depositForm.get('amount')?.invalid && depositForm.get('amount')?.touched">
+              <div class="invalid-feedback" *ngIf="depositForm.get('amount')?.invalid && depositForm.get('amount')?.touched">
+                Amount must be greater than 0
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="depositDescription">Description *</label>
+              <input 
+                type="text" 
+                id="depositDescription"
+                formControlName="description"
+                class="form-control"
+                placeholder="Deposit description"
+                [class.is-invalid]="depositForm.get('description')?.invalid && depositForm.get('description')?.touched">
+              <div class="invalid-feedback" *ngIf="depositForm.get('description')?.invalid && depositForm.get('description')?.touched">
+                Description is required
+              </div>
+            </div>
+          </div>
+          
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeForm()">Cancel</button>
+            <button type="submit" class="btn btn-success">
+              Process Deposit
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Withdrawal Form Modal -->
+  <div class="modal" [class.show]="showWithdrawalForm()" *ngIf="showWithdrawalForm()">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Process Withdrawal</h5>
+          <button type="button" class="close" (click)="closeForm()">
+            <span>&times;</span>
+          </button>
+        </div>
+        
+        <form [formGroup]="withdrawalForm" (ngSubmit)="onWithdrawal()">
+          <div class="modal-body">
+            <div class="form-group">
+              <label for="withdrawalAccountId">Account *</label>
+              <select 
+                id="withdrawalAccountId"
+                formControlName="accountId"
+                class="form-control"
+                [class.is-invalid]="withdrawalForm.get('accountId')?.invalid && withdrawalForm.get('accountId')?.touched">
+                <option value="">Select an account</option>
+                <option *ngFor="let account of accounts()" [value]="account.id">
+                  {{ account.accountNumber }} ({{ account.accountType }}) - NLE {{ account.balance | number:'1.2-2' }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="withdrawalForm.get('accountId')?.invalid && withdrawalForm.get('accountId')?.touched">
+                Please select an account
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="withdrawalAmount">Amount (NLE) *</label>
+              <input 
+                type="number" 
+                id="withdrawalAmount"
+                formControlName="amount"
+                class="form-control"
+                min="0.01"
+                step="0.01"
+                [class.is-invalid]="withdrawalForm.get('amount')?.invalid && withdrawalForm.get('amount')?.touched">
+              <div class="invalid-feedback" *ngIf="withdrawalForm.get('amount')?.invalid && withdrawalForm.get('amount')?.touched">
+                Amount must be greater than 0
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="withdrawalDescription">Description *</label>
+              <input 
+                type="text" 
+                id="withdrawalDescription"
+                formControlName="description"
+                class="form-control"
+                placeholder="Withdrawal description"
+                [class.is-invalid]="withdrawalForm.get('description')?.invalid && withdrawalForm.get('description')?.touched">
+              <div class="invalid-feedback" *ngIf="withdrawalForm.get('description')?.invalid && withdrawalForm.get('description')?.touched">
+                Description is required
+              </div>
+            </div>
+          </div>
+          
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeForm()">Cancel</button>
+            <button type="submit" class="btn btn-warning">
+              Process Withdrawal
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transfer Form Modal -->
+  <div class="modal" [class.show]="showTransferForm()" *ngIf="showTransferForm()">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Process Transfer</h5>
+          <button type="button" class="close" (click)="closeForm()">
+            <span>&times;</span>
+          </button>
+        </div>
+        
+        <form [formGroup]="transferForm" (ngSubmit)="onTransfer()">
+          <div class="modal-body">
+            <div class="form-group">
+              <label for="fromAccountId">From Account *</label>
+              <select 
+                id="fromAccountId"
+                formControlName="fromAccountId"
+                class="form-control"
+                [class.is-invalid]="transferForm.get('fromAccountId')?.invalid && transferForm.get('fromAccountId')?.touched">
+                <option value="">Select source account</option>
+                <option *ngFor="let account of accounts()" [value]="account.id">
+                  {{ account.accountNumber }} ({{ account.accountType }}) - NLE {{ account.balance | number:'1.2-2' }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="transferForm.get('fromAccountId')?.invalid && transferForm.get('fromAccountId')?.touched">
+                Please select a source account
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="toAccountId">To Account *</label>
+              <select 
+                id="toAccountId"
+                formControlName="toAccountId"
+                class="form-control"
+                [class.is-invalid]="transferForm.get('toAccountId')?.invalid && transferForm.get('toAccountId')?.touched">
+                <option value="">Select destination account</option>
+                <option *ngFor="let account of accounts()" [value]="account.id">
+                  {{ account.accountNumber }} ({{ account.accountType }}) - NLE {{ account.balance | number:'1.2-2' }}
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="transferForm.get('toAccountId')?.invalid && transferForm.get('toAccountId')?.touched">
+                Please select a destination account
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="transferAmount">Amount (NLE) *</label>
+              <input 
+                type="number" 
+                id="transferAmount"
+                formControlName="amount"
+                class="form-control"
+                min="0.01"
+                step="0.01"
+                [class.is-invalid]="transferForm.get('amount')?.invalid && transferForm.get('amount')?.touched">
+              <div class="invalid-feedback" *ngIf="transferForm.get('amount')?.invalid && transferForm.get('amount')?.touched">
+                Amount must be greater than 0
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="transferDescription">Description *</label>
+              <input 
+                type="text" 
+                id="transferDescription"
+                formControlName="description"
+                class="form-control"
+                placeholder="Transfer description"
+                [class.is-invalid]="transferForm.get('description')?.invalid && transferForm.get('description')?.touched">
+              <div class="invalid-feedback" *ngIf="transferForm.get('description')?.invalid && transferForm.get('description')?.touched">
+                Description is required
+              </div>
+            </div>
+          </div>
+          
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeForm()">Cancel</button>
+            <button type="submit" class="btn btn-info" [disabled]="transferForm.invalid">
+              Process Transfer
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+  <!-- Loan Request Form Modal -->
+  <div class="modal" [class.show]="showLoanRequestForm()" *ngIf="showLoanRequestForm()">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Loan Request</h5>
+          <button type="button" class="close" (click)="closeForm()">
+            <span>&times;</span>
+          </button>
+        </div>
+        
+        <form [formGroup]="loanRequestForm" (ngSubmit)="onLoanRequest()">
+          <div class="modal-body">
+            <div class="form-group">
+              <label for="loanMemberId">Member *</label>
+              <select 
+                id="loanMemberId"
+                formControlName="memberId"
+                class="form-control"
+                [class.is-invalid]="loanRequestForm.get('memberId')?.invalid && loanRequestForm.get('memberId')?.touched">
+                <option value="">Select a member</option>
+                <option *ngFor="let member of members()" [value]="member.id">
+                  {{ member.firstName }} {{ member.lastName }} ({{ member.memberNumber }})
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="loanRequestForm.get('memberId')?.invalid && loanRequestForm.get('memberId')?.touched">
+                Please select a member
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="loanType">Loan Type *</label>
+                  <select 
+                    id="loanType"
+                    formControlName="loanType"
+                    class="form-control">
+                    <option value="PERSONAL">Personal</option>
+                    <option value="HOME">Home</option>
+                    <option value="VEHICLE">Vehicle</option>
+                    <option value="EDUCATION">Education</option>
+                    <option value="BUSINESS">Business</option>
+                    <option value="GOLD">Gold</option>
+                    <option value="AGRICULTURE">Agriculture</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="principalAmount">Principal Amount (NLE) *</label>
+                  <input 
+                    type="number" 
+                    id="principalAmount"
+                    formControlName="principalAmount"
+                    class="form-control"
+                    min="1000"
+                    step="100"
+                    [class.is-invalid]="loanRequestForm.get('principalAmount')?.invalid && loanRequestForm.get('principalAmount')?.touched">
+                  <div class="invalid-feedback" *ngIf="loanRequestForm.get('principalAmount')?.invalid && loanRequestForm.get('principalAmount')?.touched">
+                    Amount must be at least 1000
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="interestRate">Interest Rate (%) *</label>
+                  <input 
+                    type="number" 
+                    id="interestRate"
+                    formControlName="interestRate"
+                    class="form-control"
+                    min="0.1"
+                    max="50"
+                    step="0.1"
+                    [class.is-invalid]="loanRequestForm.get('interestRate')?.invalid && loanRequestForm.get('interestRate')?.touched">
+                  <div class="invalid-feedback" *ngIf="loanRequestForm.get('interestRate')?.invalid && loanRequestForm.get('interestRate')?.touched">
+                    Rate must be between 0.1 and 50
+                  </div>
+                </div>
+              </div>
+              
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="loanTermMonths">Loan Term (Months) *</label>
+                  <input 
+                    type="number" 
+                    id="loanTermMonths"
+                    formControlName="loanTermMonths"
+                    class="form-control"
+                    min="1"
+                    max="360"
+                    [class.is-invalid]="loanRequestForm.get('loanTermMonths')?.invalid && loanRequestForm.get('loanTermMonths')?.touched">
+                  <div class="invalid-feedback" *ngIf="loanRequestForm.get('loanTermMonths')?.invalid && loanRequestForm.get('loanTermMonths')?.touched">
+                    Term must be between 1 and 360 months
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="startDate">Start Date *</label>
+              <input 
+                type="date" 
+                id="startDate"
+                formControlName="startDate"
+                class="form-control"
+                [class.is-invalid]="loanRequestForm.get('startDate')?.invalid && loanRequestForm.get('startDate')?.touched">
+              <div class="invalid-feedback" *ngIf="loanRequestForm.get('startDate')?.invalid && loanRequestForm.get('startDate')?.touched">
+                Start date is required
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="purpose">Purpose</label>
+              <textarea 
+                id="purpose"
+                formControlName="purpose"
+                class="form-control"
+                rows="3"
+                placeholder="Purpose of the loan"
+                maxlength="500"></textarea>
+            </div>
+          </div>
+          
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeForm()">Cancel</button>
+            <button type="submit" class="btn btn-primary">
+              Submit Loan Request
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loan Payment Form Modal -->
+  <div class="modal" [class.show]="showPaymentForm()" *ngIf="showPaymentForm()">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Loan Payment</h5>
+          <button type="button" class="close" (click)="closeForm()">
+            <span>&times;</span>
+          </button>
+        </div>
+        
+        <form [formGroup]="paymentForm" (ngSubmit)="onLoanPayment()">
+          <div class="modal-body">
+            <div class="form-group">
+              <label for="paymentLoanId">Select Loan *</label>
+              <select 
+                id="paymentLoanId"
+                formControlName="loanId"
+                class="form-control"
+                [class.is-invalid]="paymentForm.get('loanId')?.invalid && paymentForm.get('loanId')?.touched">
+                <option value="">Select an active loan</option>
+                <option *ngFor="let loan of loans()" [value]="loan.id">
+                  {{ loan.loanNumber }} - {{ loan.memberName }} (Outstanding: NLE {{ loan.outstandingBalance | number:'1.2-2' }})
+                </option>
+              </select>
+              <div class="invalid-feedback" *ngIf="paymentForm.get('loanId')?.invalid && paymentForm.get('loanId')?.touched">
+                Please select a loan
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="paymentAmount">Payment Amount (NLE) *</label>
+              <input 
+                type="number" 
+                id="paymentAmount"
+                formControlName="amount"
+                class="form-control"
+                min="0.01"
+                step="0.01"
+                [class.is-invalid]="paymentForm.get('amount')?.invalid && paymentForm.get('amount')?.touched">
+              <div class="invalid-feedback" *ngIf="paymentForm.get('amount')?.invalid && paymentForm.get('amount')?.touched">
+                Amount must be greater than 0
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="paymentDescription">Description *</label>
+              <input 
+                type="text" 
+                id="paymentDescription"
+                formControlName="description"
+                class="form-control"
+                placeholder="Payment description"
+                [class.is-invalid]="paymentForm.get('description')?.invalid && paymentForm.get('description')?.touched">
+              <div class="invalid-feedback" *ngIf="paymentForm.get('description')?.invalid && paymentForm.get('description')?.touched">
+                Description is required
+              </div>
+            </div>
+          </div>
+          
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeForm()">Cancel</button>
+            <button type="submit" class="btn btn-success">
+              Process Payment
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>

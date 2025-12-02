@@ -1,0 +1,87 @@
+<!-- LOGIN MODAL (always visible for login page) -->
+<div class="modal fade show d-block login-backdrop" tabindex="-1">
+
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+
+      <!-- HEADER -->
+      <div class="modal-header border-0 d-block text-center pt-4">
+        <div class="login-icon mb-3">
+          <i class="fas fa-university"></i>
+        </div>
+        <h5 class="fw-bold">Credit Society Management</h5>
+        <p class="text-muted small m-0">Sign in to continue</p>
+      </div>
+
+      <!-- BODY -->
+      <div class="modal-body px-4">
+
+        <!-- ERROR -->
+        <div *ngIf="error()" class="alert alert-danger d-flex align-items-center py-2">
+          <i class="fas fa-exclamation-circle me-2"></i> {{ error() }}
+        </div>
+
+        <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+
+          <!-- USERNAME -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Username</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light">
+                <i class="fas fa-user"></i>
+              </span>
+              <input 
+                type="text"
+                formControlName="username"
+                class="form-control"
+                placeholder="Enter username"
+                [class.is-invalid]="loginForm.get('username')?.invalid && loginForm.get('username')?.touched">
+            </div>
+            <div class="invalid-feedback d-block"
+                 *ngIf="loginForm.get('username')?.invalid && loginForm.get('username')?.touched">
+              Username is required
+            </div>
+          </div>
+
+          <!-- PASSWORD -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Password</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light">
+                <i class="fas fa-lock"></i>
+              </span>
+              <input 
+                type="password"
+                formControlName="password"
+                class="form-control"
+                placeholder="Enter password"
+                [class.is-invalid]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+            </div>
+            <div class="invalid-feedback d-block"
+                 *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+              Password is required
+            </div>
+          </div>
+
+          <!-- SUBMIT BUTTON -->
+          <button
+            type="submit"
+            class="btn btn-primary w-100 py-2 mt-2 rounded-3"
+            [disabled]="loginForm.invalid || loading()">
+            <span *ngIf="loading()" class="spinner-border spinner-border-sm me-2"></span>
+            <i *ngIf="!loading()" class="fas fa-sign-in-alt me-2"></i>
+            {{ loading() ? 'Signing in...' : 'Sign In' }}
+          </button>
+
+        </form>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="modal-footer border-0 text-center pb-4 justify-content-center">
+        <small class="text-muted small">
+          Default credentials: <strong>philo</strong> / <strong>1234</strong>
+        </small>
+      </div>
+    </div>
+  </div>
+</div>

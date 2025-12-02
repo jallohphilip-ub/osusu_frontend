@@ -1,0 +1,205 @@
+<div class="container-fluid py-3 bg-light min-vh-100">
+
+  <!-- Header -->
+  <div class="bg-primary text-white rounded p-4 shadow-sm mb-4">
+    <h1 class="fw-bold mb-1">Dashboard</h1>
+    <p class="mb-0">{{ getCurrentDate() }}</p>
+  </div>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="loading()" class="text-center py-5">
+    <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;"></div>
+    <p class="fw-semibold text-secondary">Loading...</p>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div *ngIf="!loading()">
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+
+      <!-- Members -->
+      <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm border-0">
+          <div class="card-body d-flex align-items-center">
+            <div class="me-3 bg-primary bg-opacity-10 text-primary rounded p-3">
+              <i class="fas fa-users fa-2x"></i>
+            </div>
+            <div>
+              <h3 class="fw-bold mb-0">{{ stats().totalMembers }}</h3>
+              <p class="text-muted mb-1">Members</p>
+              <small class="text-secondary">{{ stats().activeMembers }} active</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Savings -->
+      <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm border-0">
+          <div class="card-body d-flex align-items-center">
+            <div class="me-3 bg-success bg-opacity-10 text-success rounded p-3">
+              <i class="fas fa-wallet fa-2x"></i>
+            </div>
+            <div>
+              <h3 class="fw-bold mb-0">NLE {{ stats().totalDeposits | number:'1.2-2' }}</h3>
+              <p class="text-muted mb-1">Total Savings</p>
+              <small class="text-secondary">{{ stats().totalAccounts }} accounts</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loans -->
+      <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm border-0">
+          <div class="card-body d-flex align-items-center">
+            <div class="me-3 bg-warning bg-opacity-10 text-warning rounded p-3">
+              <i class="fas fa-hand-holding-usd fa-2x"></i>
+            </div>
+            <div>
+              <h3 class="fw-bold mb-0">{{ stats().activeLoans }}</h3>
+              <p class="text-muted mb-1">Active Loans</p>
+              <small class="text-secondary">{{ stats().totalLoans }} total</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transactions -->
+      <div class="col-sm-6 col-lg-3">
+        <div class="card shadow-sm border-0">
+          <div class="card-body d-flex align-items-center">
+            <div class="me-3 bg-info bg-opacity-10 text-info rounded p-3">
+              <i class="fas fa-exchange-alt fa-2x"></i>
+            </div>
+            <div>
+              <h3 class="fw-bold mb-0">{{ stats().totalTransactions }}</h3>
+              <p class="text-muted mb-1">Transactions</p>
+              <small [class.text-danger]="stats().overdueLoans > 0">
+                {{ stats().overdueLoans }} overdue
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Analytics Section -->
+    <div class="row g-4 mb-4">
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <h4 class="fw-bold mb-4"><i class="fas fa-chart-line me-2"></i>Financial Analytics</h4>
+            
+            <div class="row g-4">
+              <!-- Member Growth -->
+              <div class="col-md-6 col-lg-3">
+                <div class="p-3 bg-light rounded">
+                  <h6 class="text-muted mb-3">Member Growth</h6>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Total Members</span>
+                    <strong>{{ stats().totalMembers }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span>Active Rate</span>
+                    <strong class="text-success">{{ ((stats().activeMembers / stats().totalMembers) * 100 || 0) | number:'1.1-1' }}%</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Savings Overview -->
+              <div class="col-md-6 col-lg-3">
+                <div class="p-3 bg-light rounded">
+                  <h6 class="text-muted mb-3">Savings Overview</h6>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Total Deposits</span>
+                    <strong>NLE {{ stats().totalDeposits | number:'1.0-0' }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span>Avg per Account</span>
+                    <strong>NLE {{ (stats().totalDeposits / stats().totalAccounts || 0) | number:'1.0-0' }}</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Loan Portfolio -->
+              <div class="col-md-6 col-lg-3">
+                <div class="p-3 bg-light rounded">
+                  <h6 class="text-muted mb-3">Loan Portfolio</h6>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Active Loans</span>
+                    <strong>{{ stats().activeLoans }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span>Performance</span>
+                    <strong [class.text-success]="stats().overdueLoans === 0" [class.text-danger]="stats().overdueLoans > 0">
+                      {{ stats().overdueLoans === 0 ? 'Excellent' : stats().overdueLoans + ' overdue' }}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Transaction Activity -->
+              <div class="col-md-6 col-lg-3">
+                <div class="p-3 bg-light rounded">
+                  <h6 class="text-muted mb-3">Transaction Activity</h6>
+                  <div class="d-flex justify-content-between mb-2">
+                    <span>Total Transactions</span>
+                    <strong>{{ stats().totalTransactions }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span>Status</span>
+                    <strong class="text-success">Active</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-body">
+        <h4 class="fw-bold mb-4">Quick Actions</h4>
+
+        <div class="row g-3">
+
+          <div class="col-6 col-sm-3">
+            <button class="btn btn-primary w-100 py-3 shadow-sm" routerLink="/members">
+              <i class="fas fa-user-plus fa-lg mb-2"></i><br>
+              Add Member
+            </button>
+          </div>
+
+          <div class="col-6 col-sm-3">
+            <button class="btn btn-success w-100 py-3 shadow-sm" routerLink="/accounts">
+              <i class="fas fa-piggy-bank fa-lg mb-2"></i><br>
+              New Account
+            </button>
+          </div>
+
+          <div class="col-6 col-sm-3">
+            <button class="btn btn-warning text-white w-100 py-3 shadow-sm" routerLink="/loans">
+              <i class="fas fa-money-bill-wave fa-lg mb-2"></i><br>
+              Process Loan
+            </button>
+          </div>
+
+          <div class="col-6 col-sm-3">
+            <button class="btn btn-info text-white w-100 py-3 shadow-sm" routerLink="/transactions">
+              <i class="fas fa-exchange-alt fa-lg mb-2"></i><br>
+              Transaction
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,143 @@
+<div class="landing-page">
+  <!-- Hero Section -->
+  <section class="hero">
+    <nav class="navbar">
+      <div class="logo">
+        <h1>PHILBECKS</h1>
+        <p class="tagline">Microfinance</p>
+      </div>
+    </nav>
+
+    <div class="hero-content">
+      <div class="hero-text">
+        <h2 class="hero-title">Building Financial Futures Together</h2>
+        <p class="hero-subtitle">
+          Professional microfinance solutions for individuals and businesses. 
+          Secure savings, accessible loans, and trusted financial services.
+        </p>
+        <div class="hero-buttons">
+          <button class="btn-primary" (click)="navigateToLogin()">Get Started</button>
+          <button class="btn-secondary">Learn More</button>
+        </div>
+        <div class="hero-stats">
+          <div class="stat">
+            <strong>10,000+</strong>
+            <span>Members</span>
+          </div>
+          <div class="stat">
+            <strong>NLE 50M+</strong>
+            <span>Disbursed</span>
+          </div>
+          <div class="stat">
+            <strong>15+</strong>
+            <span>Years</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="features">
+    <h2 class="section-title">Our Services</h2>
+    <p class="section-subtitle">Comprehensive financial solutions tailored to your needs</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">
+          <i class="fas fa-piggy-bank"></i>
+        </div>
+        <h3>Savings Accounts</h3>
+        <p>Secure savings with competitive interest rates and flexible withdrawal options.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">
+          <i class="fas fa-hand-holding-usd"></i>
+        </div>
+        <h3>Micro Loans</h3>
+        <p>Accessible loans with transparent terms for business and personal growth.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">
+          <i class="fas fa-users"></i>
+        </div>
+        <h3>Group Lending</h3>
+        <p>Community-based lending with shared responsibility and better rates.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">
+          <i class="fas fa-shield-alt"></i>
+        </div>
+        <h3>Secure Platform</h3>
+        <p>Bank-grade security protecting your financial information 24/7.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section class="cta">
+    <h2>Start Your Financial Journey Today</h2>
+    <p>Join thousands of satisfied members who trust PHILBECKS for their financial needs.</p>
+    <button class="btn-cta" (click)="navigateToLogin()">Open an Account</button>
+  </section>
+
+  <!-- Login Modal -->
+  <div class="modal-overlay" *ngIf="showLoginModal()" (click)="closeModal()">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Welcome Back</h2>
+        <button class="close-btn" (click)="closeModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input 
+            type="text" 
+            id="username"
+            formControlName="username"
+            class="form-control"
+            placeholder="Enter your username"
+            [class.is-invalid]="loginForm.get('username')?.invalid && loginForm.get('username')?.touched">
+          <div class="invalid-feedback" *ngIf="loginForm.get('username')?.invalid && loginForm.get('username')?.touched">
+            Username is required
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input 
+            type="password" 
+            id="password"
+            formControlName="password"
+            class="form-control"
+            placeholder="Enter your password"
+            [class.is-invalid]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+          <div class="invalid-feedback" *ngIf="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
+            Password is required
+          </div>
+        </div>
+
+        <div class="error-message" *ngIf="error()">
+          <i class="fas fa-exclamation-circle"></i>
+          {{ error() }}
+        </div>
+
+        <button 
+          type="submit" 
+          class="btn-submit"
+          [disabled]="loginForm.invalid || loading()">
+          <span *ngIf="!loading()">Login</span>
+          <span *ngIf="loading()">
+            <i class="fas fa-spinner fa-spin"></i> Logging in...
+          </span>
+        </button>
+      </form>
+
+      <div class="modal-footer">
+        <p>Default credentials: <strong>jalloh</strong> / <strong>1234</strong></p>
+      </div>
+    </div>
+  </div>
+</div>
